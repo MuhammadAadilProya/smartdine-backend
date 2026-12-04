@@ -1,4 +1,5 @@
 import Order from '../models/Order.js';
+import MenuItem from '../models/MenuItem.js';
 
 // @desc   Create new order (customer, no login needed)
 // @route  POST /api/orders
@@ -6,13 +7,34 @@ export const createOrder = async (req, res) => {
   try {
     const { tableNumber, items } = req.body;
 
-    if (!items || items.length === 0) {
-      return res.status(400).json({ message: 'No items in order' });
+    // Client jo name/price bhejta hai uspe bharosa nahi karte —
+    // asli values database se uthate hain
+    const ids = items.map((i) => i.menuItem);
+    const dbItems = await MenuItem.find({ _id: { $in: ids } });
+
+    const orderItems = [];
+
+    for (const line of items) {
+      const dbItem = dbItems.find((d) => d._id.toString() === line.menuItem);
+
+      if (!dbItem) {
+        return res.status(400).json({ message: 'One of the items is no longer on the menu' });
+      }
+      if (!dbItem.available) {
+        return res.status(400).json({ message: `${dbItem.name} is sold out` });
+      }
+
+      orderItems.push({
+        menuItem: dbItem._id,
+        name: dbItem.name,     // database se
+        price: dbItem.price,   // database se
+        quantity: line.quantity,
+      });
     }
 
-    const totalPrice = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const totalPrice = orderItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
 
-    const order = await Order.create({ tableNumber, items, totalPrice });
+    const order = await Order.create({ tableNumber, items: orderItems, totalPrice });
     res.status(201).json(order);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -38,7 +60,7 @@ export const updateOrderStatus = async (req, res) => {
     if (!order) {
       return res.status(404).json({ message: 'Order not found' });
     }
-    order.status = req.body.status || order.status;
+    order.status = req.body.status;
     const updated = await order.save();
     res.json(updated);
   } catch (error) {

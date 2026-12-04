@@ -1,5 +1,8 @@
 import MenuItem from '../models/MenuItem.js';
 
+// Sirf yeh fields update ho sakti hain — baaki kuch bhi bheja jaye, ignore
+const UPDATABLE = ['name', 'description', 'price', 'image', 'category', 'available'];
+
 // @desc   Get all menu items (with category populated)
 // @route  GET /api/menu
 export const getMenuItems = async (req, res) => {
@@ -31,7 +34,13 @@ export const updateMenuItem = async (req, res) => {
     if (!item) {
       return res.status(404).json({ message: 'Menu item not found' });
     }
-    Object.assign(item, req.body); // jo fields body mein aayen wahi update ho jayen
+
+    // Whitelist — Object.assign(item, req.body) ki jagah,
+    // taake koi apni marzi ke fields na ghusa de
+    for (const key of UPDATABLE) {
+      if (req.body[key] !== undefined) item[key] = req.body[key];
+    }
+
     const updated = await item.save();
     res.json(updated);
   } catch (error) {
@@ -51,5 +60,5 @@ export const deleteMenuItem = async (req, res) => {
     res.json({ message: 'Menu item removed' });
   } catch (error) {
     res.status(500).json({ message: error.message });
-  }
 };
+  }

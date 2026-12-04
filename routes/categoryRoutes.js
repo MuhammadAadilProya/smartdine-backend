@@ -6,12 +6,15 @@ import {
   deleteCategory,
 } from '../controllers/categoryController.js';
 import { protect } from '../middlewares/authMiddleware.js';
+import { validate } from '../middlewares/validate.js';
+import { categoryRules, mongoIdParam } from '../validators/index.js';
 
 const router = express.Router();
 
 router.get('/', getCategories); // public — customer bhi dekh sake
-router.post('/', protect, createCategory); // admin only
-router.put('/:id', protect, updateCategory); // admin only
-router.delete('/:id', protect, deleteCategory); // admin only
+
+router.post('/', protect, categoryRules, validate, createCategory);
+router.put('/:id', protect, mongoIdParam, categoryRules, validate, updateCategory);
+router.delete('/:id', protect, mongoIdParam, validate, deleteCategory);
 
 export default router;
