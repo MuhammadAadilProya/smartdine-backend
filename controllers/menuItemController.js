@@ -9,7 +9,21 @@ const UPDATABLE = [
   'category',
   'available',
   'isFeatured',
+  'calories',
+  'protein',
+  'carbs',
+  'fat',
 ];
+
+// Yeh fields number hain — khaali aaye to null (set nahi kiya), warna Number
+const NUTRITION = ['calories', 'protein', 'carbs', 'fat'];
+
+// '' ya null → null, warna number. Bekaar value (abc) → null.
+const toNumberOrNull = (value) => {
+  if (value === '' || value === null || value === undefined) return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+};
 
 // @desc   Get all menu items (with category populated)
 // @route  GET /api/menu
@@ -27,6 +41,7 @@ export const getMenuItems = async (req, res) => {
 export const createMenuItem = async (req, res) => {
   try {
     const { name, description, price, image, category, isFeatured } = req.body;
+
     const item = await MenuItem.create({
       name,
       description,
@@ -34,7 +49,12 @@ export const createMenuItem = async (req, res) => {
       image,
       category,
       isFeatured: Boolean(isFeatured),
+      calories: toNumberOrNull(req.body.calories),
+      protein: toNumberOrNull(req.body.protein),
+      carbs: toNumberOrNull(req.body.carbs),
+      fat: toNumberOrNull(req.body.fat),
     });
+
     res.status(201).json(item);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -51,7 +71,14 @@ export const updateMenuItem = async (req, res) => {
     }
 
     for (const key of UPDATABLE) {
-      if (req.body[key] !== undefined) item[key] = req.body[key];
+      if (req.body[key] === undefined) continue;
+
+      if (NUTRITION.includes(key)) {
+        item[key] = toNumberOrNull(req.body[key]);
+        continue;
+      }
+
+      item[key] = req.body[key];
     }
 
     const updated = await item.save();

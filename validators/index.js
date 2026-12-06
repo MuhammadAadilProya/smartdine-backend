@@ -26,6 +26,29 @@ export const categoryRules = [
 
 /* ── Menu item ────────────────────────────────────────── */
 
+// Nutrition sab optional — khaali chhoda ja sakta hai.
+// nullable + checkFalsy: '' aur null dono chalein, warna "invalid" error aata hai.
+const OPT = { nullable: true, checkFalsy: true };
+
+const nutritionRules = [
+  body('calories')
+    .optional(OPT)
+    .isInt({ min: 0, max: 5000 })
+    .withMessage('Calories must be between 0 and 5000'),
+  body('protein')
+    .optional(OPT)
+    .isInt({ min: 0, max: 500 })
+    .withMessage('Protein must be between 0 and 500 g'),
+  body('carbs')
+    .optional(OPT)
+    .isInt({ min: 0, max: 500 })
+    .withMessage('Carbs must be between 0 and 500 g'),
+  body('fat')
+    .optional(OPT)
+    .isInt({ min: 0, max: 500 })
+    .withMessage('Fat must be between 0 and 500 g'),
+];
+
 export const menuItemRules = [
   body('name').trim().notEmpty().withMessage('Item name is required'),
   body('price').isFloat({ min: 0 }).withMessage('Price must be 0 or more'),
@@ -36,6 +59,7 @@ export const menuItemRules = [
     .isLength({ max: 300 })
     .withMessage('Description is too long'),
   body('isFeatured').optional().isBoolean().withMessage('Invalid featured value'),
+  ...nutritionRules,
 ];
 
 // Update ke liye sab optional — partial update hota hai
@@ -50,6 +74,7 @@ export const menuItemUpdateRules = [
     .trim()
     .isLength({ max: 300 })
     .withMessage('Description is too long'),
+  ...nutritionRules,
 ];
 
 /* ── Order ────────────────────────────────────────────── */
@@ -84,6 +109,20 @@ export const restaurantRules = [
     .withMessage('Tables must be between 1 and 200'),
   body('address').optional().trim().isLength({ max: 200 }).withMessage('Address is too long'),
   body('phone').optional().trim().isLength({ max: 30 }).withMessage('Phone number is too long'),
+
+  // Khaali chhodna allowed hai (alerts band). Likha ho to digits, +, space,
+  // dash ya brackets — 7 se 20 characters. Format backend khud theek karta hai.
+  body('whatsappNumber')
+    .optional({ nullable: true })
+    .trim()
+    .custom((value) => {
+      if (value === '') return true;
+      if (!/^[+\d][\d\s\-()./]{6,19}$/.test(value)) {
+        throw new Error('Enter a valid WhatsApp number');
+      }
+      return true;
+    }),
+
   body('isOpen').optional().isBoolean().withMessage('Invalid open/closed value'),
   body('logo').optional().trim(),
 ];

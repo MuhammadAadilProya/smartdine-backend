@@ -11,6 +11,11 @@ const restaurantSchema = new mongoose.Schema(
     address: { type: String, default: '' },
     phone: { type: String, default: '' },
 
+    // Naye order ka WhatsApp alert yahan jata hai.
+    // Restaurant ka apna number — counter ya manager. Kisi waiter ka
+    // personal number nahi.
+    whatsappNumber: { type: String, default: '' },
+
     // Checkout pe table picker isi se banta hai
     totalTables: { type: Number, default: 10, min: 1, max: 200 },
 

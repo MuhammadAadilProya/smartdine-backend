@@ -10,6 +10,13 @@ const menuItemSchema = new mongoose.Schema(
 
     available: { type: Boolean, default: true },   // "Sold out" toggle
     isFeatured: { type: Boolean, default: false }, // "Tonight's special"
+
+    // Nutrition — sab optional. null = admin ne set nahi kiya, UI kuch show nahi karegi.
+    // 0 nahi rakha default mein, warna "0 kcal" dikhne lagta hai.
+    calories: { type: Number, min: 0, default: null }, // kcal
+    protein: { type: Number, min: 0, default: null },  // grams
+    carbs: { type: Number, min: 0, default: null },    // grams
+    fat: { type: Number, min: 0, default: null },      // grams
   },
   { timestamps: true }
 );

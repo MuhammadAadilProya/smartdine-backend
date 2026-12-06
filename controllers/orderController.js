@@ -1,5 +1,6 @@
 import Order from '../models/Order.js';
 import MenuItem from '../models/MenuItem.js';
+import { notifyNewOrder } from '../utils/whatsapp.js';
 
 // @desc   Create new order (customer, no login needed)
 // @route  POST /api/orders
@@ -26,8 +27,8 @@ export const createOrder = async (req, res) => {
 
       orderItems.push({
         menuItem: dbItem._id,
-        name: dbItem.name,
-        price: dbItem.price,
+        name: dbItem.name,     // database se
+        price: dbItem.price,   // database se
         quantity: line.quantity,
       });
     }
@@ -35,17 +36,25 @@ export const createOrder = async (req, res) => {
     const totalPrice = orderItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
 
     const order = await Order.create({ tableNumber, items: orderItems, totalPrice });
+
+    // Customer ko jawab pehle. Order lag chuka hai — ab WhatsApp ka
+    // intezaar nahi karwana.
     res.status(201).json(order);
+
+    // Jaan boojh kar await nahi. Twilio slow ho ya down ho, customer
+    // ka order iski wajah se nahi rukta. Yeh function khud apne errors
+    // sambhalta hai, kabhi throw nahi karta.
+    notifyNewOrder(order);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
 
-// @desc   Get all orders (admin only)
+// @desc   Get all orders (admin only — dashboard ke liye)
 // @route  GET /api/orders
 export const getOrders = async (req, res) => {
   try {
-    const orders = await Order.find().sort({ createdAt: -1 });
+    const orders = await Order.find().sort({ createdAt: -1 }); // naye orders sabse upar
     res.json(orders);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -53,7 +62,7 @@ export const getOrders = async (req, res) => {
 };
 
 // @desc   Get one order — customer apna order track kar sake
-// @route  GET /api/orders/:id   (public)
+// @route  GET /api/orders/:id   (public; id guess karna mushkil hai)
 export const getOrderById = async (req, res) => {
   try {
     const order = await Order.findById(req.params.id).select(
