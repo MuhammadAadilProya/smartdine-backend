@@ -1,7 +1,15 @@
 import MenuItem from '../models/MenuItem.js';
 
 // Sirf yeh fields update ho sakti hain — baaki kuch bhi bheja jaye, ignore
-const UPDATABLE = ['name', 'description', 'price', 'image', 'category', 'available'];
+const UPDATABLE = [
+  'name',
+  'description',
+  'price',
+  'image',
+  'category',
+  'available',
+  'isFeatured',
+];
 
 // @desc   Get all menu items (with category populated)
 // @route  GET /api/menu
@@ -18,8 +26,15 @@ export const getMenuItems = async (req, res) => {
 // @route  POST /api/menu
 export const createMenuItem = async (req, res) => {
   try {
-    const { name, description, price, image, category } = req.body;
-    const item = await MenuItem.create({ name, description, price, image, category });
+    const { name, description, price, image, category, isFeatured } = req.body;
+    const item = await MenuItem.create({
+      name,
+      description,
+      price,
+      image,
+      category,
+      isFeatured: Boolean(isFeatured),
+    });
     res.status(201).json(item);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -35,8 +50,6 @@ export const updateMenuItem = async (req, res) => {
       return res.status(404).json({ message: 'Menu item not found' });
     }
 
-    // Whitelist — Object.assign(item, req.body) ki jagah,
-    // taake koi apni marzi ke fields na ghusa de
     for (const key of UPDATABLE) {
       if (req.body[key] !== undefined) item[key] = req.body[key];
     }
@@ -60,5 +73,5 @@ export const deleteMenuItem = async (req, res) => {
     res.json({ message: 'Menu item removed' });
   } catch (error) {
     res.status(500).json({ message: error.message });
-};
   }
+};

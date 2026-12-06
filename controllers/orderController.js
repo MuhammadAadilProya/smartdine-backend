@@ -26,8 +26,8 @@ export const createOrder = async (req, res) => {
 
       orderItems.push({
         menuItem: dbItem._id,
-        name: dbItem.name,     // database se
-        price: dbItem.price,   // database se
+        name: dbItem.name,
+        price: dbItem.price,
         quantity: line.quantity,
       });
     }
@@ -41,12 +41,28 @@ export const createOrder = async (req, res) => {
   }
 };
 
-// @desc   Get all orders (admin only — dashboard ke liye)
+// @desc   Get all orders (admin only)
 // @route  GET /api/orders
 export const getOrders = async (req, res) => {
   try {
-    const orders = await Order.find().sort({ createdAt: -1 }); // naye orders sabse upar
+    const orders = await Order.find().sort({ createdAt: -1 });
     res.json(orders);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc   Get one order — customer apna order track kar sake
+// @route  GET /api/orders/:id   (public)
+export const getOrderById = async (req, res) => {
+  try {
+    const order = await Order.findById(req.params.id).select(
+      'tableNumber items totalPrice status createdAt'
+    );
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+    res.json(order);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

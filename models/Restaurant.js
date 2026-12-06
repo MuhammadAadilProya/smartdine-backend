@@ -2,11 +2,22 @@ import mongoose from 'mongoose';
 
 const restaurantSchema = new mongoose.Schema(
   {
-    name: { type: String, required: true, trim: true },
+    name: { type: String, required: true, trim: true, default: 'SmartDine' },
+    tagline: {
+      type: String,
+      default: "Pick what you want, tell us your table, and we'll bring it over.",
+    },
     logo: { type: String, default: '' },
     address: { type: String, default: '' },
-    totalTables: { type: Number, default: 10 }, // checkout dropdown ke liye (Table 1 se 10)
-    qrCodeUrl: { type: String, default: '' }, // generated QR image ka link/path
+    phone: { type: String, default: '' },
+
+    // Checkout pe table picker isi se banta hai
+    totalTables: { type: Number, default: 10, min: 1, max: 200 },
+
+    // Band ho to customer order place nahi kar sakta
+    isOpen: { type: Boolean, default: true },
+
+    qrCodeUrl: { type: String, default: '' },
   },
   { timestamps: true }
 );

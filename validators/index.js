@@ -35,15 +35,16 @@ export const menuItemRules = [
     .trim()
     .isLength({ max: 300 })
     .withMessage('Description is too long'),
+  body('isFeatured').optional().isBoolean().withMessage('Invalid featured value'),
 ];
 
-// Update ke liye sab optional — kyunke partial update hota hai
-// (jaise sirf `available` toggle karna)
+// Update ke liye sab optional — partial update hota hai
 export const menuItemUpdateRules = [
   body('name').optional().trim().notEmpty().withMessage('Item name cannot be empty'),
   body('price').optional().isFloat({ min: 0 }).withMessage('Price must be 0 or more'),
   body('category').optional().isMongoId().withMessage('Choose a valid category'),
   body('available').optional().isBoolean().withMessage('Invalid availability value'),
+  body('isFeatured').optional().isBoolean().withMessage('Invalid featured value'),
   body('description')
     .optional()
     .trim()
@@ -53,8 +54,6 @@ export const menuItemUpdateRules = [
 
 /* ── Order ────────────────────────────────────────────── */
 
-// Note: name aur price yahan check nahi ho rahe, kyunke backend
-// ab woh database se khud uthata hai (client ki bheji price pe bharosa nahi)
 export const orderRules = [
   body('tableNumber').isInt({ min: 1 }).withMessage('Table number is required'),
   body('items').isArray({ min: 1 }).withMessage('Add at least one item'),
@@ -66,6 +65,27 @@ export const orderStatusRules = [
   body('status')
     .isIn(['pending', 'preparing', 'served', 'completed'])
     .withMessage('Invalid order status'),
+];
+
+/* ── Restaurant settings ──────────────────────────────── */
+
+export const restaurantRules = [
+  body('name')
+    .optional()
+    .trim()
+    .notEmpty()
+    .withMessage('Restaurant name cannot be empty')
+    .isLength({ max: 60 })
+    .withMessage('Restaurant name is too long'),
+  body('tagline').optional().trim().isLength({ max: 140 }).withMessage('Tagline is too long'),
+  body('totalTables')
+    .optional()
+    .isInt({ min: 1, max: 200 })
+    .withMessage('Tables must be between 1 and 200'),
+  body('address').optional().trim().isLength({ max: 200 }).withMessage('Address is too long'),
+  body('phone').optional().trim().isLength({ max: 30 }).withMessage('Phone number is too long'),
+  body('isOpen').optional().isBoolean().withMessage('Invalid open/closed value'),
+  body('logo').optional().trim(),
 ];
 
 /* ── Shared ───────────────────────────────────────────── */
