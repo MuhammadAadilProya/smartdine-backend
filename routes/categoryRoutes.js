@@ -11,8 +11,7 @@ import { categoryRules, mongoIdParam } from '../validators/index.js';
 
 const router = express.Router();
 
-router.get('/', getCategories); // public — customer bhi dekh sake
-
+router.get('/', getCategories); // public — customer menu ko chahiye
 router.post('/', protect, categoryRules, validate, createCategory);
 router.put('/:id', protect, mongoIdParam, categoryRules, validate, updateCategory);
 router.delete('/:id', protect, mongoIdParam, validate, deleteCategory);

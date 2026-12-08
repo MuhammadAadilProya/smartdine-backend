@@ -1,16 +1,22 @@
 import { validationResult } from 'express-validator';
 
-// Yeh middleware validation rules ke baad chalta hai.
-// Agar koi rule fail hua to 400 bhej deta hai, warna aage badh jata hai.
+/**
+ * Validator rules ke baad chalta hai. Koi masla ho to request yahin ruk
+ * jati hai aur controller tak nahi pohonchti.
+ *
+ * Jawab mein `message` bhi bhejte hain (pehli ghalti) aur poori `errors`
+ * list bhi — frontend ka purana code `message` dhoondta hai, naya `errors`
+ * padh sakta hai.
+ */
 export const validate = (req, res, next) => {
-  const errors = validationResult(req);
+  const result = validationResult(req);
+  if (result.isEmpty()) return next();
 
-  if (!errors.isEmpty()) {
-    return res.status(400).json({
-      message: errors.array()[0].msg,
-      errors: errors.array().map((e) => ({ field: e.path, message: e.msg })),
-    });
-  }
-
-  next();
+  const errors = result.array();
+  res.status(400).json({
+    message: errors[0]?.msg ?? 'Invalid request',
+    errors,
+  });
 };
+
+export default validate;

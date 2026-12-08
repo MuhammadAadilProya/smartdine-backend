@@ -25,10 +25,70 @@ export const createOrder = async (req, res) => {
         return res.status(400).json({ message: `${dbItem.name} is sold out` });
       }
 
+      const requested = String(line.variantLabel ?? '').trim();
+      const hasVariants = Array.isArray(dbItem.variants) && dbItem.variants.length > 0;
+
+      let basePrice;
+      let variantLabel = '';
+
+      if (hasVariants) {
+        // Variant wale item ka size batana lazmi hai, warna kitchen ko
+        // pata nahi chalega kya banana hai
+        if (!requested) {
+          return res.status(400).json({ message: `Choose a size for ${dbItem.name}` });
+        }
+
+        const variant = dbItem.variants.find((v) => v.label === requested);
+        if (!variant) {
+          return res
+            .status(400)
+            .json({ message: `${requested} is no longer available for ${dbItem.name}` });
+        }
+        if (!variant.available) {
+          return res.status(400).json({ message: `${dbItem.name} (${variant.label}) is sold out` });
+        }
+
+        // Price variant se — item se nahi. Warna customer Large mangwa kar
+        // Regular ke paise de deta.
+        basePrice = variant.price;
+        variantLabel = variant.label;
+      } else {
+        basePrice = dbItem.price;
+      }
+
+      // Add-ons bhi database se. Client sirf labels bhejta hai; price
+      // aur availability hum khud dekhte hain.
+      const wantedAddons = Array.isArray(line.addonLabels) ? line.addonLabels : [];
+      const orderAddons = [];
+      const seen = new Set();
+
+      for (const raw of wantedAddons) {
+        const label = String(raw ?? '').trim();
+        if (!label || seen.has(label)) continue; // ek hi add-on do dafa nahi
+        seen.add(label);
+
+        const addon = (dbItem.addons ?? []).find((a) => a.label === label);
+        if (!addon) {
+          return res
+            .status(400)
+            .json({ message: `${label} is no longer available for ${dbItem.name}` });
+        }
+        if (!addon.available) {
+          return res.status(400).json({ message: `${addon.label} has run out` });
+        }
+
+        orderAddons.push({ label: addon.label, price: addon.price });
+      }
+
+      const addonsPrice = orderAddons.reduce((sum, a) => sum + a.price, 0);
+
       orderItems.push({
         menuItem: dbItem._id,
-        name: dbItem.name,     // database se
-        price: dbItem.price,   // database se
+        name: dbItem.name,
+        variantLabel,
+        addons: orderAddons,
+        // Ek unit ki poori keemat — size aur add-ons mila kar
+        price: basePrice + addonsPrice,
         quantity: line.quantity,
       });
     }
@@ -41,8 +101,8 @@ export const createOrder = async (req, res) => {
     // intezaar nahi karwana.
     res.status(201).json(order);
 
-    // Jaan boojh kar await nahi. Twilio slow ho ya down ho, customer
-    // ka order iski wajah se nahi rukta. Yeh function khud apne errors
+    // Jaan boojh kar await nahi. Alert slow ho ya fail ho, customer ka
+    // order iski wajah se nahi rukta. Yeh function khud apne errors
     // sambhalta hai, kabhi throw nahi karta.
     notifyNewOrder(order);
   } catch (error) {

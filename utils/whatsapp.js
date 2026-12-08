@@ -11,7 +11,7 @@ import Restaurant from '../models/Restaurant.js';
  *
  *   meta       Meta WhatsApp Cloud API — official. Test number se delivery
  *              aksar rukti hai jab tak business verify na ho; production
- *              number ke saath theek chalta hai.
+ *              number ke saath theek chalti hai.
  *
  * Message mein customer ki koi cheez nahi — na naam, na number.
  * Sirf table, items aur total.
@@ -41,11 +41,21 @@ const formatTime = (date) =>
     minute: '2-digit',
   });
 
+/**
+ * "2× Zinger Burger (Large)" + add-ons apni line pe.
+ * Size aur add-ons ke baghair cook ko pata nahi chalta kya banana hai.
+ */
+const linesFor = (item) => {
+  const head = `${item.quantity}× ${item.name}${item.variantLabel ? ` (${item.variantLabel})` : ''}`;
+  const extras = (item.addons ?? []).map((a) => `   + ${a.label}`);
+  return [head, ...extras];
+};
+
 const buildAlert = (order) =>
   [
     `New order — Table ${order.tableNumber}`,
     '',
-    ...order.items.map((i) => `${i.quantity}× ${i.name}`),
+    ...order.items.flatMap(linesFor),
     '',
     `Total: Rs ${order.totalPrice}`,
     `#${order._id.toString().slice(-6)} · ${formatTime(order.createdAt ?? Date.now())}`,
@@ -65,7 +75,7 @@ const sendViaCallMeBot = async (to, body) => {
   const response = await fetch(url, { signal: AbortSignal.timeout?.(15000) });
   const text = (await response.text()).trim();
 
-  // CallMeBot plain HTML/text wapas karta hai, JSON nahi
+  // CallMeBot plain text wapas karta hai, JSON nahi
   if (!response.ok || /error|invalid|not allowed/i.test(text)) {
     throw new Error(text.slice(0, 200) || `HTTP ${response.status}`);
   }

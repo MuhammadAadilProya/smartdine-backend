@@ -1,14 +1,20 @@
 import multer from 'multer';
-import path from 'path';
+
+/**
+ * File memory mein rehti hai, disk pe nahi — wahan se seedha Cloudinary
+ * chali jati hai. Render ka free tier restart pe disk saaf kar deta hai,
+ * isliye disk pe rakhna bekaar hai.
+ */
+const storage = multer.memoryStorage();
+
+const ALLOWED = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 
 const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },   // 5 MB max
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
   fileFilter: (req, file, cb) => {
-    const allowed = /jpeg|jpg|png|webp/;
-    const ok = allowed.test(path.extname(file.originalname).toLowerCase());
-    if (ok) cb(null, true);
-    else cb(new Error('Only images (jpeg, jpg, png, webp) are allowed'));
+    if (ALLOWED.includes(file.mimetype)) return cb(null, true);
+    cb(new Error('Only JPG, PNG and WebP images are allowed'));
   },
 });
 

@@ -16,6 +16,10 @@ const restaurantSchema = new mongoose.Schema(
     // personal number nahi.
     whatsappNumber: { type: String, default: '' },
 
+    // Footer mein dikhte hain. Khaali chhod do to woh column hi nahi aata.
+    hoursDays: { type: String, default: '' },  // "Mon–Sun"
+    hoursTime: { type: String, default: '' },  // "12 PM – 11 PM"
+
     // Checkout pe table picker isi se banta hai
     totalTables: { type: Number, default: 10, min: 1, max: 200 },
 

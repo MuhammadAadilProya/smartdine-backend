@@ -1,36 +1,17 @@
+import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
-import generateToken from '../utils/generateToken.js';
 
-// @desc   Admin login
-// @route  POST /api/auth/login
-export const loginAdmin = async (req, res) => {
-  try {
-    const { email, password } = req.body;
-    const user = await User.findOne({ email });
+const signToken = (id) =>
+  jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '30d' });
 
-    if (user && (await user.matchPassword(password))) {
-      res.json({
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        token: generateToken(user._id),
-      });
-    } else {
-      res.status(401).json({ message: 'Invalid email or password' });
-    }
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
-// @desc   Register admin (sirf ek baar use hoga, setup ke waqt)
-// @route  POST /api/auth/register
-export const registerAdmin = async (req, res) => {
+// @desc   Register an admin
+// @route  POST /api/auth/register   (protect ke peeche — koi bahar se admin na bana le)
+export const register = async (req, res) => {
   try {
     const { name, email, password } = req.body;
-    const userExists = await User.findOne({ email });
 
-    if (userExists) {
+    const exists = await User.findOne({ email });
+    if (exists) {
       return res.status(400).json({ message: 'User already exists' });
     }
 
@@ -40,9 +21,40 @@ export const registerAdmin = async (req, res) => {
       _id: user._id,
       name: user.name,
       email: user.email,
-      token: generateToken(user._id),
+      token: signToken(user._id),
     });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
+};
+
+// @desc   Login
+// @route  POST /api/auth/login
+export const login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    const user = await User.findOne({ email });
+
+    // Email ghalat hai ya password — dono pe ek hi jawab, warna
+    // koi guess kar ke pata laga sakta hai ke kaunsi email registered hai
+    if (!user || !(await user.matchPassword(password))) {
+      return res.status(401).json({ message: 'Invalid email or password' });
+    }
+
+    res.json({
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      token: signToken(user._id),
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc   Logged-in admin ka apna record
+// @route  GET /api/auth/me
+export const getMe = async (req, res) => {
+  res.json(req.user);
 };

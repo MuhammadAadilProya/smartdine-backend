@@ -8,6 +8,8 @@ const UPDATABLE = [
   'address',
   'phone',
   'whatsappNumber',
+  'hoursDays',
+  'hoursTime',
   'totalTables',
   'isOpen',
 ];
@@ -29,7 +31,10 @@ export const getRestaurant = async (req, res) => {
     // whatsappNumber jaan boojh kar bahar — yeh public route hai, koi bhi
     // QR scan karke hit kar sakta hai. Customer ko alert wala number
     // dekhne ki koi zaroorat nahi.
-    const { whatsappNumber, ...pub } = restaurant.toObject();
+    //
+    // qrCodeUrl bhi bahar — woh ~30KB ka base64 hai jo customer ko dikhta
+    // hi nahi. Har page load pe bhejna bekaar hai.
+    const { whatsappNumber, qrCodeUrl, ...pub } = restaurant.toObject();
     res.json(pub);
   } catch (error) {
     res.status(500).json({ message: error.message });

@@ -1,7 +1,8 @@
 import Category from '../models/Category.js';
+import MenuItem from '../models/MenuItem.js';
 
 // @desc   Get all categories
-// @route  GET /api/categories
+// @route  GET /api/categories   (public — customer menu ko chahiye)
 export const getCategories = async (req, res) => {
   try {
     const categories = await Category.find().sort({ name: 1 });
@@ -15,11 +16,13 @@ export const getCategories = async (req, res) => {
 // @route  POST /api/categories
 export const createCategory = async (req, res) => {
   try {
-    const { name } = req.body;
+    const name = req.body.name.trim();
+
     const exists = await Category.findOne({ name });
     if (exists) {
-      return res.status(400).json({ message: 'Category already exists' });
+      return res.status(400).json({ message: 'That category already exists' });
     }
+
     const category = await Category.create({ name });
     res.status(201).json(category);
   } catch (error) {
@@ -35,7 +38,8 @@ export const updateCategory = async (req, res) => {
     if (!category) {
       return res.status(404).json({ message: 'Category not found' });
     }
-    category.name = req.body.name || category.name;
+
+    category.name = req.body.name.trim();
     const updated = await category.save();
     res.json(updated);
   } catch (error) {
@@ -51,6 +55,16 @@ export const deleteCategory = async (req, res) => {
     if (!category) {
       return res.status(404).json({ message: 'Category not found' });
     }
+
+    // Items ko bin-category chhodna theek nahi — menu page unhein
+    // dikha hi nahi payega
+    const count = await MenuItem.countDocuments({ category: category._id });
+    if (count > 0) {
+      return res.status(400).json({
+        message: `${count} ${count === 1 ? 'dish uses' : 'dishes use'} this category. Move them first.`,
+      });
+    }
+
     await category.deleteOne();
     res.json({ message: 'Category removed' });
   } catch (error) {
